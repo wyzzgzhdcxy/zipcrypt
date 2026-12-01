@@ -55,6 +55,13 @@ func main() {
 	service := archive.NewService()
 	log.Printf("7z: found=%v path=%s version=%s", service.SevenZipPath() != "", service.SevenZipPath(), service.SevenZipVersion())
 
+	// 共用 WebView2 用户数据目录（UDF）：和自研的其它 Wails 程序指向同一个
+	// 目录，各程序共用同一个浏览器进程，登录态也能互通。
+	udfPath, udfErr := EnsureSharedUserDataDir()
+	if udfErr != nil {
+		log.Printf("[ERROR] %v", udfErr)
+	}
+
 	app := application.New(application.Options{
 		Name:        "zipcrypt",
 		Description: "快速归档加密：把文件夹打成 AES 加密的 7z",
@@ -63,6 +70,10 @@ func main() {
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
+		},
+		Windows: application.WindowsOptions{
+			// 共用 UDF：%APPDATA%\MySuiteSharedWebView
+			WebviewUserDataPath: udfPath,
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
